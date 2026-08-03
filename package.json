@@ -1,0 +1,19 @@
+{
+  "name": "gametheory",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Interactive game-theory playground: classic matrix games, a tiered game-theoretic AI opponent, local 2-player, and a bring-your-own-key LLM opponent.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n client,server -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "test": "npm test -w client && npm test -w server",
+    "lint": "npm run lint -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
