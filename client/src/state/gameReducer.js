@@ -6,7 +6,7 @@
  * @property {'human-vs-human'|'human-vs-computer'|'human-vs-ai'} mode
  * @property {'easy'|'medium'|'hard'} difficulty
  * @property {number} target
- * @property {{provider: string, apiKey: string, model: string, baseUrl?: string}|null} llmConfig
+ * @property {{apiKey: string, model: string, baseUrl?: string}|null} llmConfig
  */
 
 export function createInitialState(config, matrix, strategyLabels) {

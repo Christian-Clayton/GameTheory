@@ -77,7 +77,9 @@ export default function GameScreen({ config, matrix, strategyLabels, onExit }) {
         <div className="turn-banner">
           <span className={`dot ${mover === 'row' ? 'p1' : 'p2'}`} />
           {state.finished ? (
-            <span>Game over — {state.winner === 'row' ? rowLabel : colLabel} wins {state.scoreRow} : {state.scoreCol}.</span>
+            <span>
+              🏆 {state.winner === 'row' ? rowLabel : colLabel} wins {state.scoreRow} : {state.scoreCol}.
+            </span>
           ) : state.pendingAi ? (
             <span>{colLabel} is thinking…</span>
           ) : !revealed && state.rowPick === null && state.colPick === null ? (
@@ -95,7 +97,6 @@ export default function GameScreen({ config, matrix, strategyLabels, onExit }) {
 
         {state.error && <div className="error-banner">{state.error}</div>}
 
-        <div className="axis-label">Columns: {colLabel} &nbsp;•&nbsp; Rows: {rowLabel}</div>
         <GameBoard
           matrix={state.matrix}
           strategyLabels={state.strategyLabels}
@@ -118,12 +119,6 @@ export default function GameScreen({ config, matrix, strategyLabels, onExit }) {
             {state.finished ? 'Play Again' : 'Back to Setup'}
           </button>
         </div>
-
-        {state.finished && (
-          <div className="winner">
-            🏆 {state.winner === 'row' ? rowLabel : colLabel} wins! {state.scoreRow} : {state.scoreCol}
-          </div>
-        )}
 
         <h2 style={{ marginTop: 22 }}>Round Log</h2>
         <GameLog history={state.history} strategyLabels={state.strategyLabels} />

@@ -1,4 +1,4 @@
-# Matrix Duel — Game Theory Lab
+# Game Theory Lab
 
 An interactive game-theory playground: classic matrix games (Prisoner's Dilemma, Stag
 Hunt, Chicken, generalized Rock-Paper-Scissors, and arbitrary random matrices) at
@@ -8,8 +8,10 @@ selectable grid sizes, played in three modes:
 - **Human vs Computer** — a rule-based bot with **Easy** (random), **Medium** (best-response
   to your last move), and **Hard** (exploits patterns in your play, falling back to an
   approximate Nash-equilibrium mixed strategy via fictitious play) difficulty.
-- **Human vs AI** — bring your own API key (OpenAI, Anthropic, or any OpenAI-compatible
-  endpoint such as OpenRouter/Groq/local Ollama) and play against a real LLM.
+- **Human vs AI** — bring your own model name, API key, and (optionally) base URL, and play
+  against a real LLM. Any OpenAI-compatible endpoint works (OpenAI, OpenRouter, Groq, local
+  Ollama...), plus Anthropic if the base URL points at `api.anthropic.com` — the server
+  auto-detects which shape to use.
 
 ## Why this exists
 
@@ -53,13 +55,17 @@ your own API key, entered in the setup screen.
   history, asks the model for a strict-JSON `{"move": <index>}` response, and parses it with
   a numeric fallback. If the provider call fails or the response can't be parsed, the game
   falls back to the Hard rule-based bot for that round rather than stalling.
+- **Classic games at larger grids**: Prisoner's Dilemma, Stag Hunt, and Chicken scale up to
+  3x3 and 4x4 by bilinearly blending each cell between the original two pure strategies —
+  exact at 2x2, with intermediate strategies labeled relative to the two endpoints (e.g.
+  "Mostly Cooperate").
 
 ## Security notes
 
 - API keys are entered client-side and sent only to your own locally running proxy, which
-  forwards them to the selected provider over HTTPS — the key is never stored server-side
+  forwards them to the detected provider over HTTPS — the key is never stored server-side
   and only persisted client-side in `localStorage` if you explicitly opt in.
-- The `/api/llm/move` route validates all inputs (provider allow-list, matrix size caps,
+- The `/api/llm/move` route validates all inputs (required API key/model, matrix size caps,
   required fields) and is rate-limited (30 requests/minute/IP).
 
 ## Testing

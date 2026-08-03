@@ -5,7 +5,6 @@ import { buildMovePrompt, parseMoveResponse } from '../promptBuilder.js';
 export const llmRouter = Router();
 
 const MAX_MATRIX_SIZE = 10;
-const VALID_PROVIDERS = new Set(['openai', 'anthropic', 'openai-compatible']);
 
 llmRouter.post('/move', async (req, res) => {
   try {
@@ -13,9 +12,6 @@ llmRouter.post('/move', async (req, res) => {
 
     if (!config || typeof config.apiKey !== 'string' || !config.apiKey.trim()) {
       return res.status(400).json({ error: 'Missing API key.' });
-    }
-    if (!VALID_PROVIDERS.has(config.provider)) {
-      return res.status(400).json({ error: 'Invalid or missing provider.' });
     }
     if (typeof config.model !== 'string' || !config.model.trim()) {
       return res.status(400).json({ error: 'Missing model name.' });
@@ -30,13 +26,8 @@ llmRouter.post('/move', async (req, res) => {
       return res.status(400).json({ error: 'Invalid matrix.' });
     }
 
-    if (config.provider === 'openai-compatible' && !config.baseUrl) {
-      return res.status(400).json({ error: 'baseUrl is required for the openai-compatible provider.' });
-    }
-
     const prompt = buildMovePrompt({ scenarioName, strategyLabels, matrix, history: history ?? [], player });
     const { text } = await callLlm({
-      provider: config.provider,
       apiKey: config.apiKey,
       model: config.model,
       baseUrl: config.baseUrl,

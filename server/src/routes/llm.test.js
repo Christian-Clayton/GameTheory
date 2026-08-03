@@ -9,7 +9,7 @@ const matrix = [
 
 function baseBody(overrides = {}) {
   return {
-    config: { provider: 'openai', apiKey: 'test-key', model: 'gpt-4o-mini' },
+    config: { apiKey: 'test-key', model: 'gpt-4o-mini' },
     scenarioName: "Prisoner's Dilemma",
     strategyLabels: ['Cooperate', 'Defect'],
     matrix,
@@ -28,15 +28,15 @@ describe('POST /api/llm/move', () => {
     const app = createApp();
     const res = await request(app)
       .post('/api/llm/move')
-      .send(baseBody({ config: { provider: 'openai', model: 'gpt-4o-mini' } }));
+      .send(baseBody({ config: { model: 'gpt-4o-mini' } }));
     expect(res.status).toBe(400);
   });
 
-  it('rejects an invalid provider', async () => {
+  it('rejects a request with no model name', async () => {
     const app = createApp();
     const res = await request(app)
       .post('/api/llm/move')
-      .send(baseBody({ config: { provider: 'bogus', apiKey: 'x', model: 'gpt-4o-mini' } }));
+      .send(baseBody({ config: { apiKey: 'x' } }));
     expect(res.status).toBe(400);
   });
 
@@ -78,7 +78,7 @@ describe('POST /api/llm/move', () => {
     expect(res.status).toBe(502);
   });
 
-  it('routes to the Anthropic endpoint when provider is anthropic', async () => {
+  it('auto-detects the Anthropic endpoint when baseUrl points at api.anthropic.com', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ content: [{ text: '{"move": 0}' }] }),
@@ -87,16 +87,36 @@ describe('POST /api/llm/move', () => {
     const app = createApp();
     const res = await request(app)
       .post('/api/llm/move')
-      .send(baseBody({ config: { provider: 'anthropic', apiKey: 'k', model: 'claude-3-5-sonnet' } }));
+      .send(baseBody({ config: { apiKey: 'k', model: 'claude-3-5-sonnet', baseUrl: 'https://api.anthropic.com' } }));
     expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledWith('https://api.anthropic.com/v1/messages', expect.any(Object));
   });
 
-  it('requires baseUrl for the openai-compatible provider', async () => {
+  it('defaults to the OpenAI endpoint when no baseUrl is given', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: '{"move": 0}' } }] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
     const app = createApp();
     const res = await request(app)
       .post('/api/llm/move')
-      .send(baseBody({ config: { provider: 'openai-compatible', apiKey: 'k', model: 'llama3' } }));
-    expect(res.status).toBe(400);
+      .send(baseBody({ config: { apiKey: 'k', model: 'gpt-4o-mini' } }));
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledWith('https://api.openai.com/v1/chat/completions', expect.any(Object));
+  });
+
+  it('uses a custom baseUrl for OpenAI-compatible endpoints', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: '{"move": 0}' } }] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const app = createApp();
+    const res = await request(app)
+      .post('/api/llm/move')
+      .send(baseBody({ config: { apiKey: 'k', model: 'llama3', baseUrl: 'https://openrouter.ai/api/v1' } }));
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledWith('https://openrouter.ai/api/v1/chat/completions', expect.any(Object));
   });
 });

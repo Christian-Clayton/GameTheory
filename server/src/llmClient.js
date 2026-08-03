@@ -1,13 +1,16 @@
-const PROVIDER_ENDPOINTS = {
-  openai: 'https://api.openai.com/v1',
-};
+const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 
-/** Single entry point for talking to any supported LLM provider — pass in whichever API key/model fits. */
-export async function callLlm({ provider, apiKey, model, baseUrl, prompt }) {
-  if (provider === 'anthropic') {
+/**
+ * Single entry point for talking to any LLM provider — pass in whichever API key/model/URL fits.
+ * The request shape is auto-detected from the base URL: api.anthropic.com gets Anthropic's distinct
+ * shape, everything else (OpenAI, OpenRouter, Groq, local Ollama, ...) uses the shared
+ * OpenAI-compatible chat-completions shape.
+ */
+export async function callLlm({ apiKey, model, baseUrl, prompt }) {
+  const resolvedBaseUrl = (baseUrl || DEFAULT_BASE_URL).trim();
+  if (/(^|\.)anthropic\.com/i.test(resolvedBaseUrl)) {
     return callAnthropic({ apiKey, model, prompt });
   }
-  const resolvedBaseUrl = provider === 'openai' ? PROVIDER_ENDPOINTS.openai : baseUrl;
   return callOpenAiCompatible({ apiKey, model, prompt, baseUrl: resolvedBaseUrl });
 }
 

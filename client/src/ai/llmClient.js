@@ -3,7 +3,7 @@
  * (network, bad key, unparsable reply) so callers can fall back gracefully.
  *
  * @param {object} req
- * @param {{provider: string, apiKey: string, model: string, baseUrl?: string}} req.config
+ * @param {{apiKey: string, model: string, baseUrl?: string}} req.config
  * @param {string} req.scenarioName
  * @param {string[]} req.strategyLabels
  * @param {number[][][]} req.matrix

@@ -34,6 +34,43 @@ function buildChicken() {
   ];
 }
 
+// Generalizes a 2-strategy game to N strategies by treating each strategy as an evenly spaced
+// blend between the two original pure strategies, and evaluating the bilinear payoff of that
+// blend against the original 2x2 matrix. Reduces to the exact original matrix when size === 2.
+function buildGraduated(base2x2, size) {
+  if (size === 2) return base2x2;
+  const rows = [];
+  for (let i = 0; i < size; i++) {
+    const wi = i / (size - 1);
+    const row = [];
+    for (let j = 0; j < size; j++) {
+      const wj = j / (size - 1);
+      const blend = (k) =>
+        (1 - wi) * (1 - wj) * base2x2[0][0][k] +
+        (1 - wi) * wj * base2x2[0][1][k] +
+        wi * (1 - wj) * base2x2[1][0][k] +
+        wi * wj * base2x2[1][1][k];
+      row.push([Math.round(blend(0)), Math.round(blend(1))]);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+// Interpolated labels for a graduated game: pure endpoints keep their original names, and any
+// strategies in between are described relative to those endpoints ("Mostly Cooperate", etc).
+function graduatedLabels([a, b], size) {
+  if (size === 2) return [a, b];
+  return Array.from({ length: size }, (_, i) => {
+    const t = i / (size - 1);
+    if (t === 0) return a;
+    if (t === 1) return b;
+    if (t < 0.5) return `Mostly ${a}`;
+    if (t > 0.5) return `Mostly ${b}`;
+    return 'Balanced';
+  });
+}
+
 // Generalized cyclic-dominance game (Rock-Paper-Scissors for size 3, RPS-Lizard-Spock for size 5, etc).
 // Strategy i beats strategy j whenever j is among the next (size-1)/2 strategies clockwise from i.
 function buildCyclic(size, weight = 3) {
@@ -94,25 +131,25 @@ export const SCENARIOS = {
     name: "Prisoner's Dilemma",
     description:
       'Classic mixed-motive dilemma: mutual cooperation beats mutual defection, but defecting is individually tempting.',
-    allowedSizes: [2],
-    strategyLabels: () => [...CLASSIC_2X2_LABELS['prisoners-dilemma']],
-    build: () => buildPrisonersDilemma(),
+    allowedSizes: [2, 3, 4],
+    strategyLabels: (size) => graduatedLabels(CLASSIC_2X2_LABELS['prisoners-dilemma'], size),
+    build: (size) => buildGraduated(buildPrisonersDilemma(), size),
   },
   'stag-hunt': {
     id: 'stag-hunt',
     name: 'Stag Hunt',
     description: 'Coordination game with two pure equilibria: a risky high-payoff one (stag) and a safe one (hare).',
-    allowedSizes: [2],
-    strategyLabels: () => [...CLASSIC_2X2_LABELS['stag-hunt']],
-    build: () => buildStagHunt(),
+    allowedSizes: [2, 3, 4],
+    strategyLabels: (size) => graduatedLabels(CLASSIC_2X2_LABELS['stag-hunt'], size),
+    build: (size) => buildGraduated(buildStagHunt(), size),
   },
   chicken: {
     id: 'chicken',
     name: 'Chicken (Hawk-Dove)',
     description: 'Anti-coordination game — best off doing the opposite of your opponent, worst if you both escalate.',
-    allowedSizes: [2],
-    strategyLabels: () => [...CLASSIC_2X2_LABELS.chicken],
-    build: () => buildChicken(),
+    allowedSizes: [2, 3, 4],
+    strategyLabels: (size) => graduatedLabels(CLASSIC_2X2_LABELS.chicken, size),
+    build: (size) => buildGraduated(buildChicken(), size),
   },
   'cyclic-rps': {
     id: 'cyclic-rps',
