@@ -29,7 +29,7 @@ export default function GameScreen({ config, matrix, strategyLabels, onExit }) {
 
     const timer = setTimeout(async () => {
       if (config.mode === 'human-vs-computer') {
-        const move = chooseComputerMove(state.matrix, 'col', config.difficulty, opponentHistory);
+        const move = chooseComputerMove(state.matrix, 'col', config.difficulty, opponentHistory, Math.random, config.scenarioId);
         dispatch({ type: 'PICK_COL', index: move });
         aiInFlight.current = false;
         return;
@@ -47,7 +47,7 @@ export default function GameScreen({ config, matrix, strategyLabels, onExit }) {
         dispatch({ type: 'PICK_COL', index: move });
       } catch (err) {
         // Graceful degradation: fall back to the strongest rule-based move so the round can still complete.
-        const fallbackMove = chooseComputerMove(state.matrix, 'col', 'hard', opponentHistory);
+        const fallbackMove = chooseComputerMove(state.matrix, 'col', 'hard', opponentHistory, Math.random, config.scenarioId);
         dispatch({ type: 'AI_ERROR', message: `LLM unavailable (${err.message}). Falling back to the game-theory bot for this round.` });
         dispatch({ type: 'PICK_COL', index: fallbackMove });
       } finally {

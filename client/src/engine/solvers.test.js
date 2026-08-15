@@ -6,6 +6,9 @@ import {
   empiricalDistribution,
   expectedPayoffs,
   fictitiousPlayMixedStrategy,
+  hasStrictlyDominantStrategy,
+  hasWeaklyDominantStrategy,
+  isDegenerateMatrix,
   randomStrategyIndex,
   sampleFromDistribution,
 } from './solvers';
@@ -61,5 +64,48 @@ describe('solvers', () => {
     expect(sampleFromDistribution([0.2, 0.3, 0.5], () => 0.1)).toBe(0);
     expect(sampleFromDistribution([0.2, 0.3, 0.5], () => 0.4)).toBe(1);
     expect(sampleFromDistribution([0.2, 0.3, 0.5], () => 0.99)).toBe(2);
+  });
+
+  it('detects a strictly dominant strategy for row', () => {
+    // Option 2 always gives row strictly more than Option 1, regardless of column.
+    const matrix = [
+      [[0, 0], [0, 0]],
+      [[1, 0], [1, 0]],
+    ];
+    expect(hasStrictlyDominantStrategy(matrix, 'row')).toBe(true);
+    expect(hasStrictlyDominantStrategy(matrix, 'col')).toBe(false);
+  });
+
+  it('detects a strictly dominant strategy for column', () => {
+    const matrix = [
+      [[0, 1], [0, 0]],
+      [[0, 1], [0, 0]],
+    ];
+    expect(hasStrictlyDominantStrategy(matrix, 'row')).toBe(false);
+    expect(hasStrictlyDominantStrategy(matrix, 'col')).toBe(true);
+  });
+
+  it('reports a matrix degenerate when either player has a dominant strategy', () => {
+    const dominantRow = [
+      [[0, 0], [0, 0]],
+      [[1, 0], [1, 0]],
+    ];
+    expect(isDegenerateMatrix(dominantRow)).toBe(true);
+  });
+
+  it('reports no dominance for symmetric RPS', () => {
+    const matrix = SCENARIOS['cyclic-rps'].build(3, 1);
+    expect(isDegenerateMatrix(matrix)).toBe(false);
+  });
+
+  it('detects a weakly dominant strategy that is not strictly dominant', () => {
+    // Row strategy 1 matches strategy 0 everywhere and is strictly better in one case.
+    const matrix = [
+      [[0, 0], [0, 0]],
+      [[1, 0], [0, 0]],
+    ];
+    expect(hasStrictlyDominantStrategy(matrix, 'row')).toBe(false);
+    expect(hasWeaklyDominantStrategy(matrix, 'row')).toBe(true);
+    expect(isDegenerateMatrix(matrix)).toBe(true);
   });
 });

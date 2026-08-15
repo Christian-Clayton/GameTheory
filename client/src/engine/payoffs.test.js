@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCENARIOS, listScenarios, createRng } from './payoffs';
+import { isDegenerateMatrix } from './solvers';
 
 describe('payoffs', () => {
   it('lists all five scenarios', () => {
@@ -50,5 +51,27 @@ describe('payoffs', () => {
     const seq1 = [rng1(), rng1(), rng1()];
     const seq2 = [rng2(), rng2(), rng2()];
     expect(seq1).toEqual(seq2);
+  });
+
+  it('never generates a degenerate random matrix', () => {
+    for (let size = 2; size <= 6; size++) {
+      for (let seed = 0; seed < 30; seed++) {
+        const matrix = SCENARIOS['random-matrix'].build(size, seed);
+        expect(isDegenerateMatrix(matrix)).toBe(false);
+      }
+    }
+  });
+
+  it('allows classic scenarios from 2x2 up to 4x4', () => {
+    for (const id of ['prisoners-dilemma', 'stag-hunt', 'chicken']) {
+      expect(SCENARIOS[id].allowedSizes).toEqual([2, 3, 4]);
+    }
+  });
+
+  it('builds non-degenerate cyclic scenarios for all allowed sizes', () => {
+    for (const size of [3, 5, 7]) {
+      const matrix = SCENARIOS['cyclic-rps'].build(size, 1);
+      expect(isDegenerateMatrix(matrix)).toBe(false);
+    }
   });
 });

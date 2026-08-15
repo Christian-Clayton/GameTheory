@@ -9,25 +9,31 @@ describe('chooseComputerMove', () => {
     expect(move).toBe(2);
   });
 
-  it("medium difficulty best-responds to the opponent's last move", () => {
+  it("medium difficulty in Prisoner's Dilemma plays Tit-for-Tat", () => {
     const matrix = SCENARIOS['prisoners-dilemma'].build(2, 1);
-    // Opponent's last move was Cooperate (0); best response for row is Defect (1).
-    const move = chooseComputerMove(matrix, 'row', 'medium', [0, 0, 0], () => 0.5);
-    expect(move).toBe(1);
+    // Opponent's last move was Cooperate (0); mirror it.
+    const move = chooseComputerMove(matrix, 'row', 'medium', [0, 0, 0], () => 0.5, 'prisoners-dilemma');
+    expect(move).toBe(0);
   });
 
-  it('medium difficulty falls back to random with no history', () => {
+  it('medium difficulty in Prisoners Dilemma opens with cooperation', () => {
     const matrix = SCENARIOS['prisoners-dilemma'].build(2, 1);
-    const move = chooseComputerMove(matrix, 'row', 'medium', [], () => 0.999);
-    expect(move).toBe(1); // Math.floor(0.999 * 2) === 1, still a valid in-range index
+    const move = chooseComputerMove(matrix, 'row', 'medium', [], () => 0.999, 'prisoners-dilemma');
+    expect(move).toBe(0);
   });
 
-  it('hard difficulty exploits a strong repeated pattern in the history', () => {
+  it('hard difficulty in Prisoners Dilemma punishes sustained defection', () => {
     const matrix = SCENARIOS['prisoners-dilemma'].build(2, 1);
-    const history = new Array(10).fill(0); // opponent always cooperates
-    // Force the "exploit" branch (rng < 0.85) rather than the Nash-mix fallback branch.
-    const move = chooseComputerMove(matrix, 'row', 'hard', history, () => 0.1);
-    expect(move).toBe(1); // Defect is the best response to a cooperator
+    const history = [1, 1, 1]; // opponent defected the last three rounds
+    const move = chooseComputerMove(matrix, 'row', 'hard', history, () => 0.1, 'prisoners-dilemma');
+    expect(move).toBe(1); // defect in response
+  });
+
+  it('hard difficulty in Prisoners Dilemma reciprocates cooperation', () => {
+    const matrix = SCENARIOS['prisoners-dilemma'].build(2, 1);
+    const history = [0, 0, 0]; // opponent cooperated the last three rounds
+    const move = chooseComputerMove(matrix, 'row', 'hard', history, () => 0.1, 'prisoners-dilemma');
+    expect(move).toBe(0); // reciprocate
   });
 
   it('hard difficulty returns an in-range move before enough history accumulates', () => {
@@ -35,5 +41,19 @@ describe('chooseComputerMove', () => {
     const move = chooseComputerMove(matrix, 'col', 'hard', [0], () => 0.5);
     expect(move).toBeGreaterThanOrEqual(0);
     expect(move).toBeLessThan(3);
+  });
+
+  it('medium difficulty mirrors a graduated PD move', () => {
+    const matrix = SCENARIOS['prisoners-dilemma'].build(4, 1);
+    // Opponent's last move was the most cooperative option; mirror it.
+    const move = chooseComputerMove(matrix, 'row', 'medium', [0], () => 0.5, 'prisoners-dilemma');
+    expect(move).toBe(0);
+  });
+
+  it('hard difficulty in graduated PD responds within the larger strategy set', () => {
+    const matrix = SCENARIOS['prisoners-dilemma'].build(4, 1);
+    const move = chooseComputerMove(matrix, 'row', 'hard', [3, 3, 3], () => 0.5, 'prisoners-dilemma');
+    expect(move).toBeGreaterThanOrEqual(0);
+    expect(move).toBeLessThan(4);
   });
 });

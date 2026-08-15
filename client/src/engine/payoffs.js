@@ -1,3 +1,5 @@
+import { isDegenerateMatrix } from './solvers';
+
 // Deterministic PRNG (mulberry32) so a given seed always reproduces the same matrix.
 export function createRng(seed) {
   let s = seed | 0;
@@ -11,6 +13,42 @@ export function createRng(seed) {
 
 function randomInt(rng, min, max) {
   return Math.floor(rng() * (max - min + 1)) + min;
+}
+
+// Arbitrary general-sum matrix — used to exercise the Nash/fictitious-play solver on unstructured games.
+// Rejects degenerate matrices (those with a strictly dominant strategy) so every decision matters.
+function buildRandomMatrix(size, seed) {
+  const rng = createRng(seed);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const rows = [];
+    for (let i = 0; i < size; i++) {
+      const row = [];
+      for (let j = 0; j < size; j++) {
+        row.push([randomInt(rng, -6, 6), randomInt(rng, -6, 6)]);
+      }
+      rows.push(row);
+    }
+    if (!isDegenerateMatrix(rows)) return rows;
+  }
+  // Fallback: a cyclic sign matrix (zero-sum). Each strategy wins, loses, and draws
+  // against different opponents in a shifted pattern, so no strategy can dominate.
+  if (size === 2) {
+    return [
+      [[0, 0], [1, -1]],
+      [[-1, 1], [0, 0]],
+    ];
+  }
+  const rows = [];
+  for (let i = 0; i < size; i++) {
+    const row = [];
+    for (let j = 0; j < size; j++) {
+      const diff = (i - j + size) % size;
+      const v = Math.sign(Math.sin((2 * Math.PI * diff) / size));
+      row.push([v, -v]);
+    }
+    rows.push(row);
+  }
+  return rows;
 }
 
 function buildPrisonersDilemma() {
@@ -95,19 +133,6 @@ function buildCyclic(size, weight = 3) {
   return rows;
 }
 
-// Arbitrary general-sum matrix — used to exercise the Nash/fictitious-play solver on unstructured games.
-function buildRandomMatrix(size, seed) {
-  const rng = createRng(seed);
-  const rows = [];
-  for (let i = 0; i < size; i++) {
-    const row = [];
-    for (let j = 0; j < size; j++) {
-      row.push([randomInt(rng, -6, 6), randomInt(rng, -6, 6)]);
-    }
-    rows.push(row);
-  }
-  return rows;
-}
 
 const CLASSIC_2X2_LABELS = {
   'prisoners-dilemma': ['Cooperate', 'Defect'],
@@ -130,7 +155,7 @@ export const SCENARIOS = {
     id: 'prisoners-dilemma',
     name: "Prisoner's Dilemma",
     description:
-      'Classic mixed-motive dilemma: mutual cooperation beats mutual defection, but defecting is individually tempting.',
+      'Mixed-motive dilemma: mutual cooperation beats mutual defection, but higher-defection strategies are individually tempting.',
     allowedSizes: [2, 3, 4],
     strategyLabels: (size) => graduatedLabels(CLASSIC_2X2_LABELS['prisoners-dilemma'], size),
     build: (size) => buildGraduated(buildPrisonersDilemma(), size),
@@ -138,7 +163,8 @@ export const SCENARIOS = {
   'stag-hunt': {
     id: 'stag-hunt',
     name: 'Stag Hunt',
-    description: 'Coordination game with two pure equilibria: a risky high-payoff one (stag) and a safe one (hare).',
+    description:
+      'Coordination game with two pure equilibria: a risky high-payoff one (stag) and a safe one (hare).',
     allowedSizes: [2, 3, 4],
     strategyLabels: (size) => graduatedLabels(CLASSIC_2X2_LABELS['stag-hunt'], size),
     build: (size) => buildGraduated(buildStagHunt(), size),
@@ -146,7 +172,8 @@ export const SCENARIOS = {
   chicken: {
     id: 'chicken',
     name: 'Chicken (Hawk-Dove)',
-    description: 'Anti-coordination game — best off doing the opposite of your opponent, worst if you both escalate.',
+    description:
+      'Anti-coordination game — best off doing the opposite of your opponent, worst if you both escalate.',
     allowedSizes: [2, 3, 4],
     strategyLabels: (size) => graduatedLabels(CLASSIC_2X2_LABELS.chicken, size),
     build: (size) => buildGraduated(buildChicken(), size),
